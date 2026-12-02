@@ -25,7 +25,7 @@ export function translate(lang: Lang, key: string, vars?: Record<string, string 
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`));
 }
 
-function pluralRu(n: number): "one" | "few" | "many" {
+export function pluralRu(n: number): "one" | "few" | "many" {
   const mod10 = n % 10;
   const mod100 = n % 100;
   if (mod10 === 1 && mod100 !== 11) return "one";
@@ -36,11 +36,12 @@ function pluralRu(n: number): "one" | "few" | "many" {
 // Dates are formatted by hand from the dictionaries: the server runtime only
 // has English locale data, so toLocaleDateString("kk-KZ") falls back to English.
 export function formatLongDate(lang: Lang, date: Date): string {
-  return translate(lang, "dates.long", {
+  const text = translate(lang, "dates.long", {
     weekday: translate(lang, `dates.weekdays.${date.getDay()}`),
     day: date.getDate(),
     month: translate(lang, `dates.months.${date.getMonth()}`),
   });
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function formatDateWithYear(lang: Lang, date: Date): string {

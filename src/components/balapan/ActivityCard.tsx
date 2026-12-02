@@ -1,4 +1,4 @@
-import { ChevronDown, Clock, MessageCircleHeart, RotateCcw, ShieldAlert } from "lucide-react";
+import { Check, ChevronDown, Clock, MessageCircleHeart, RotateCcw, ShieldAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -6,12 +6,13 @@ import { useI18n } from "@/i18n";
 import { CATEGORY_STYLE } from "@/lib/categories";
 import type { LogLite, PlannedActivity, Reaction } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { CategoryArt } from "./Illustrations";
+import type { Mood } from "@/lib/mood";
+import { CategoryArt, MoodFace } from "./Illustrations";
 
-const REACTIONS: { value: Reaction; emoji: string; labelKey: string }[] = [
-  { value: "liked", emoji: "😊", labelKey: "today.liked" },
-  { value: "ok", emoji: "😐", labelKey: "today.ok" },
-  { value: "disliked", emoji: "😟", labelKey: "today.disliked" },
+const REACTIONS: { value: Reaction; face: Mood; labelKey: string }[] = [
+  { value: "liked", face: "good", labelKey: "today.liked" },
+  { value: "ok", face: "ok", labelKey: "today.ok" },
+  { value: "disliked", face: "tired", labelKey: "today.disliked" },
 ];
 
 interface Props {
@@ -40,6 +41,20 @@ export function ActivityCard({ activity, log, busy, onDone, onSkip, onReact, onU
   const [open, setOpen] = useState(quick);
   const style = CATEGORY_STYLE[activity.category];
   const status = log?.status;
+  // Reaction and "save a moment" show once, right after "Done"; later the card folds into one line.
+  const [justDone, setJustDone] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  if (status === "done" && !justDone && !expanded) {
+    return (
+      <article className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-success text-primary-foreground"><Check className="size-4" aria-hidden /></span>
+        {!quick && <span className="shrink-0 text-sm font-bold text-muted-foreground">{activity.start_time}</span>}
+        <h2 className="min-w-0 flex-1 truncate font-bold">{activity.title}</h2>
+        <Button variant="ghost" size="sm" className="shrink-0" onClick={() => setExpanded(true)}>{t("today.expand")}</Button>
+      </article>
+    );
+  }
 
   return (
     <article
@@ -157,7 +172,7 @@ export function ActivityCard({ activity, log, busy, onDone, onSkip, onReact, onU
       <div className="mt-5">
         {!status && (
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="success" disabled={busy} onClick={onDone}>
+            <Button variant="success" disabled={busy} onClick={() => { setJustDone(true); onDone(); }}>
               {t("today.done")}
             </Button>
             <Button variant="outline" disabled={busy} onClick={onSkip}>
@@ -178,7 +193,7 @@ export function ActivityCard({ activity, log, busy, onDone, onSkip, onReact, onU
                   role="radio"
                   aria-checked={log?.reaction === r.value}
                   disabled={busy}
-                  onClick={() => onReact(r.value)}
+                  onClick={() => { onReact(r.value); setTimeout(() => setJustDone(false), 1200); }}
                   className={cn(
                     "h-auto min-w-0 flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-3 text-xs font-bold transition-colors",
                     log?.reaction === r.value
@@ -186,9 +201,7 @@ export function ActivityCard({ activity, log, busy, onDone, onSkip, onReact, onU
                       : "border-transparent bg-card/60 text-muted-foreground hover:bg-card",
                   )}
                 >
-                  <span className="text-3xl" aria-hidden>
-                    {r.emoji}
-                  </span>
+                  <MoodFace mood={r.face} className="size-11" />
                   {t(r.labelKey)}
                 </Button>
               ))}
@@ -196,7 +209,10 @@ export function ActivityCard({ activity, log, busy, onDone, onSkip, onReact, onU
             {log?.reaction && <p className="mt-3 text-sm font-semibold text-secondary-foreground">{t("today.thanks")}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {doneExtra}
-              <Button variant="ghost" size="sm" disabled={busy} onClick={onUndo}>
+              {(expanded || log?.reaction) && (
+                <Button variant="ghost" size="sm" onClick={() => { setExpanded(false); setJustDone(false); }}>{t("today.collapse")}</Button>
+              )}
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setExpanded(false); setJustDone(false); onUndo(); }}>
                 <RotateCcw aria-hidden />
                 {t("today.undo")}
               </Button>

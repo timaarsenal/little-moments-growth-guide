@@ -46,5 +46,6 @@ export const ritualChecksQuery = (userId: string, today: string, days = 42) =>
   });
 
 export function ritualTitle(r: Pick<Ritual, "template_key" | "title">, t: (k: string) => string) {
-  return r.template_key ? t(`rituals.t.${r.template_key}`) : r.title;
+  const text = (r.template_key ? t(`rituals.t.${r.template_key}`) : r.title).trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

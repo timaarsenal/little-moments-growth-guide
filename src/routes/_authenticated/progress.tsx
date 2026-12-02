@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { AppShell } from "@/components/balapan/AppShell";
 import { WeeklySummary } from "@/components/balapan/WeeklySummary";
-import { useI18n } from "@/i18n";
+import { pluralRu, useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { ageInMonths, localTodayISO, shiftISO } from "@/lib/age";
 import { CATEGORY_STYLE } from "@/lib/categories";
@@ -97,6 +97,11 @@ function Progress() {
   const lastWeek = weeks[1] ?? 0;
   const diff = thisWeek - lastWeek;
   const maxWeek = Math.max(1, ...weeks);
+  // Show weeks back to the oldest one with any activity; with nothing earlier this is the first week.
+  let lastActive = 0;
+  weeks.forEach((w, i) => { if (w > 0) lastActive = i; });
+  const shownWeeks = weeks.slice(0, Math.max(1, lastActive + 1));
+  const firstWeek = lastActive === 0;
   const streak = streakDays(stats.logs, rituals, today);
   const weekStart = shiftISO(today, -6);
   const periodStart = period === "today" ? today : shiftISO(today, period === "week" ? -6 : -29);
@@ -134,7 +139,7 @@ function Progress() {
               return (
                 <li key={c} className="flex items-center gap-2">
                   <st.Icon className="size-4 shrink-0" aria-hidden />
-                  <span className="w-28 shrink-0 truncate text-sm font-semibold">{t(`categories.${c}`)}</span>
+                  <span className="w-28 shrink-0 break-words text-sm font-semibold leading-tight">{t(`categories.${c}`)}</span>
                   <div className="h-3 flex-1 overflow-hidden rounded-full bg-muted">
                     <div className={cn("h-full rounded-full", st.bar)} style={{ width: `${(n / maxCat) * 100}%` }} />
                   </div>
@@ -149,16 +154,23 @@ function Progress() {
       <section className="mt-4 rounded-3xl bg-card p-5 shadow-soft">
         <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{t("minutes.title")} · {t("minutes.week")}</p>
         <p className="mt-1 text-4xl font-bold text-primary">{t("common.minutes", { n: thisWeek })}</p>
-        <p className="mt-1 font-semibold text-muted-foreground">
-          {diff > 0 ? t("minutes.more", { n: diff }) : diff < 0 ? t("minutes.less", { n: -diff }) : t("minutes.same")}
-        </p>
+        {firstWeek ? (
+          <>
+            <p className="mt-1 font-bold text-primary-dark">{t("progress.firstWeek")}</p>
+            <p className="text-sm text-muted-foreground">{t("progress.firstWeekHint")}</p>
+          </>
+        ) : (
+          <p className="mt-1 font-semibold text-muted-foreground">
+            {diff > 0 ? t("minutes.more", { n: diff }) : diff < 0 ? t("minutes.less", { n: -diff }) : t("minutes.same")}
+          </p>
+        )}
         <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground">
           <Flame className="size-4" aria-hidden />
-          {streak ? t("minutes.streak", { n: streak }) : t("minutes.noStreak")}
+          {streak ? t(`minutes.streak_${pluralRu(streak)}`, { n: streak }) : t("minutes.noStreak")}
         </p>
         <h2 className="mt-5 text-sm font-bold text-muted-foreground">{t("minutes.byWeek")}</h2>
-        <div className="mt-2 flex h-32 items-end gap-2" role="img" aria-label={weeks.map((w, i) => `${i ? t("minutes.weekShort", { n: i }) : t("minutes.thisWeek")}: ${w}`).join(", ")}>
-          {[...weeks].reverse().map((w, i, arr) => {
+        <div className="mt-2 flex h-32 items-end gap-2" role="img" aria-label={shownWeeks.map((w, i) => `${i ? t("minutes.weekShort", { n: i }) : t("minutes.thisWeek")}: ${w}`).join(", ")}>
+          {[...shownWeeks].reverse().map((w, i, arr) => {
             const idx = arr.length - 1 - i;
             return (
               <div key={idx} className="flex flex-1 flex-col items-center gap-1">
@@ -171,7 +183,7 @@ function Progress() {
         </div>
       </section>
 
-      <div className="mt-4"><WeeklySummary minutes={thisWeek} /></div>
+      {!firstWeek && <div className="mt-4"><WeeklySummary minutes={thisWeek} /></div>}
 
 
       {(profile.bilingual || words.length > 0) && (

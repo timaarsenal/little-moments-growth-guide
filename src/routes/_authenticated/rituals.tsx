@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Plus, Trash2, Moon } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { RitualIcon } from "@/components/balapan/RitualIcon";
 import { AppShell } from "@/components/balapan/AppShell";
-import { BedtimeRitual } from "@/components/illustrations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,7 +69,7 @@ function Rituals() {
         <ul className="mt-2 space-y-2">
           {rituals.map((r) => (
             <li key={r.id} className="flex items-center gap-3 rounded-3xl bg-sleep p-4">
-              {r.anchor === "bed" ? <BedtimeRitual className="h-10 w-11 shrink-0" /> : <Moon className="size-6 shrink-0 text-sleep-foreground" aria-hidden />}
+              <RitualIcon anchor={r.anchor} />
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold text-sleep-foreground">{ritualTitle(r, t)}</p>
                 <p className="text-sm text-sleep-foreground/80">{isAnchor(r.anchor) ? t(`rituals.anchors.${r.anchor}`) : ""} · {t("today.min", { n: r.minutes })}</p>

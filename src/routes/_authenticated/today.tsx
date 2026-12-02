@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Bath, BookOpen, Car, Check, CloudSun, CookingPot, House, Loader2, Moon, Sparkles } from "lucide-react";
+import { Bath, Car, Check, CloudSun, CookingPot, House, Loader2, Repeat } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -9,11 +9,12 @@ import { ActivityCard } from "@/components/balapan/ActivityCard";
 import { WeeklyNotifier } from "@/components/balapan/WeeklyNotifier";
 import { AppShell } from "@/components/balapan/AppShell";
 import { MoodFace } from "@/components/balapan/Illustrations";
-import { BedtimeRitual, Hero } from "@/components/illustrations";
+import { Hero } from "@/components/illustrations";
+import { RitualIcon } from "@/components/balapan/RitualIcon";
 import { MomentButton } from "@/components/balapan/MomentButton";
 import { WeeklySummary } from "@/components/balapan/WeeklySummary";
 import { Button } from "@/components/ui/button";
-import { formatShortDate, useI18n } from "@/i18n";
+import { formatLongDate, pluralRu, useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { ageInMonths, localTodayISO } from "@/lib/age";
 import { pickFromLibrary, quickIdeas, quickToPlanned } from "@/lib/library";
@@ -94,7 +95,6 @@ function Today() {
     staleTime: Infinity,
     retry: false,
   });
-  const source = planQuery.data?.source ?? "library";
   const moodKey = moodQuery(user.id, today);
   const { data: mood } = useQuery(moodKey);
   const city = profile && isCity(profile.city) ? profile.city : DEFAULT_CITY;
@@ -220,7 +220,7 @@ function Today() {
     today,
   );
   const showWoke = months < INFANT_MAX_MONTHS;
-  const dateLabel = formatShortDate(new Date(`${today}T12:00:00`));
+  const dateLabel = formatLongDate(lang, new Date(`${today}T12:00:00`));
   const nextKey = plan.find((a) => !todayLogs.get(a.key))?.key;
 
   return (
@@ -228,29 +228,29 @@ function Today() {
       <WeeklyNotifier months={months} name={profile.child_name} />
       <section className="relative -mx-5 -mt-2 h-56 overflow-hidden">
         <Hero preserve="xMidYMax slice" className="absolute inset-0 size-full" />
-        <div className="relative flex items-start justify-between gap-3 px-5 pt-4">
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-primary-dark">{dateLabel}</p>
-            <h1 className="mt-0.5 truncate text-3xl font-extrabold">{t("today.title", { name: profile.child_name })}</h1>
-            <p className="text-sm font-semibold text-muted-foreground">{age(months)}</p>
-          </div>
-          <div className="flex w-40 shrink-0 flex-col items-end gap-1.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-extrabold" aria-label={t("weather.label")}>
-            <CloudSun className="size-4 text-primary" aria-hidden />
-            {weatherQ.data ? (
-              <span>{formatTemp(weatherQ.data.now)}</span>
-            ) : weatherQ.isError ? (
-              <span className="text-muted-foreground">—</span>
-            ) : (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            )}
+        <div className="relative px-5 pt-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-primary-dark">{dateLabel}</p>
+              <h1 className="mt-0.5 truncate text-3xl font-extrabold">{t("today.title", { name: profile.child_name })}</h1>
+              <p className="text-sm font-semibold text-muted-foreground">{age(months)}</p>
+            </div>
+            <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-extrabold" aria-label={t("weather.label")}>
+              <CloudSun className="size-4 text-primary" aria-hidden />
+              {weatherQ.data ? (
+                <span>{formatTemp(weatherQ.data.now)}</span>
+              ) : weatherQ.isError ? (
+                <span className="text-muted-foreground">—</span>
+              ) : (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              )}
+            </div>
           </div>
           {weatherQ.data && (
-            <p className="relative rounded-2xl bg-card/95 px-3 py-2 text-xs font-bold leading-snug text-primary-dark before:absolute before:-top-1.5 before:right-6 before:size-3 before:rotate-45 before:bg-card/95" role="note">
+            <p className="relative mt-2 ml-auto w-fit max-w-[70%] rounded-2xl bg-card/95 px-3 py-2 text-xs font-bold leading-snug text-primary-dark before:absolute before:-top-1.5 before:right-6 before:size-3 before:rotate-45 before:bg-card/95" role="note">
               {weatherNote ?? t("weather.goodWalk")}
             </p>
           )}
-          </div>
         </div>
       </section>
       <div className="relative -mt-14 flex items-center gap-4 rounded-3xl bg-card p-4 shadow-main" role="status" aria-live="polite">
@@ -262,7 +262,7 @@ function Today() {
           <p className="text-sm font-bold text-muted-foreground">{t("today.ringDone", { done: ringDone, total: ringTotal })}</p>
           <p className="text-xs font-bold text-muted-foreground">{t("minutes.title")}</p>
           <p className="text-2xl font-extrabold text-primary-dark">{t("common.minutes", { n: minutesToday })}</p>
-          <p className="text-sm font-bold text-warm-foreground">{streak ? t("today.streak", { n: streak }) : t("today.noStreak")}</p>
+          <p className="text-sm font-bold text-warm-foreground">{streak ? t(`today.streak_${pluralRu(streak)}`, { n: streak }) : t("today.noStreak")}</p>
         </div>
       </div>
 
@@ -396,21 +396,11 @@ function Today() {
         </div>
       ) : (
         <>
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-lg font-extrabold">{t(mood === "tired" ? "today.lightPlan" : "today.plannedFor")}</p>
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">
-              {source === "ai" ? (
-                <Sparkles className="size-3.5" aria-hidden />
-              ) : (
-                <BookOpen className="size-3.5" aria-hidden />
-              )}
-              {t(source === "ai" ? "today.ai" : "today.library")}
-            </span>
-          </div>
+          <h2 className="mt-6 text-lg font-extrabold">{t(mood === "tired" ? "today.lightPlan" : "today.planTitle")}</h2>
 
           <section className="mt-4">
             <div className="flex items-center justify-between">
-              <h2 className="inline-flex items-center gap-1.5 font-extrabold text-sleep-foreground"><Moon className="size-4" aria-hidden />{t("rituals.today")}</h2>
+              <h2 className="inline-flex items-center gap-1.5 font-extrabold text-sleep-foreground"><Repeat className="size-4" aria-hidden />{t("rituals.today")}</h2>
               <Link to="/rituals" className="text-sm font-bold text-primary underline">{t("rituals.setup")}</Link>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{t("rituals.why")}</p>
@@ -435,7 +425,7 @@ function Today() {
                         </span>
                         <span className="min-w-0">
                           <span className="block text-sm font-bold leading-tight">{ritualTitle(r, t)}</span>
-                          {r.anchor === "bed" && <BedtimeRitual className="mb-1 h-8 w-9" />}
+                          <RitualIcon anchor={r.anchor} className="my-1" />
                           <span className="block text-xs text-sleep-foreground">{isAnchor(r.anchor) ? t(`rituals.anchors.${r.anchor}`) : ""}</span>
                         </span>
                       </button>
@@ -484,3 +474,4 @@ function ProgressRing({ value }: { value: number }) {
     </svg>
   );
 }
+

@@ -2,7 +2,7 @@ import type { Category, PlannedActivity } from "@/lib/types";
 import type { Mood } from "@/lib/mood";
 import { CATEGORY_STYLE } from "@/lib/categories";
 import { cn } from "@/lib/utils";
-import { Ball, Beads, Blocks, Book, Creative, Emotions, Kitchen, Music, Obstacle, Water } from "@/components/illustrations";
+import { Beads, Book, Creative, Emotions, Kitchen, Obstacle } from "@/components/illustrations";
 
 /** Wide steppe landscape with a yurt and a little bird, drawn with theme tokens. */
 export function SteppeArt({ className }: { className?: string }) {
@@ -66,23 +66,13 @@ const SQUARE: Record<Category, Art> = {
   emotions_social: Emotions,
 };
 
-/** Picture by meaning: keywords in the activity title and materials (RU and KZ), category picture otherwise. */
-const BY_WORDS: [Art, string[]][] = [
-  [Water, ["вод", "купа", "ванн", "переливал", "шомыл", "мыльн"]],
-  [Kitchen, ["круп", "кухн", "кастрюл", "ложк", "миск", "ас үй", "жарма", "тесто", "готов"]],
-  [Beads, ["бус", "нанизыв", "шнур", "макарон", "моншақ", "прищеп", "пуговиц"]],
-  [Blocks, ["кубик", "башн", "пирамид", "конструк", "текше", "мұнара", "сортер"]],
-  [Music, ["песен", "песн", "музык", "танц", "ритм", "барабан", "колыбел", "тақпақ", "әуен", "би ", "орамал"]],
-  [Book, ["книж", "книг", "сказк", "кітап", "ертегі", "картинк", "слов", "сөз"]],
-  [Ball, ["мяч", "прогул", "гуля", "серуен", "площадк", "допты", "доп "]],
-  [Obstacle, ["подушк", "препятств", "полос", "прыг", "ползт", "жастық", "кедерг", "секір"]],
-  [Creative, ["рису", "краск", "лепк", "пластил", "мелк", "сурет", "бояу", "клей"]],
-  [Emotions, ["эмоц", "обним", "кукл", "зеркал", "сезім", "қуырш", "айна", "чувств", "мишк"]],
-];
+const KITCHEN_WORDS = ["круп", "кухн", "кастрюл", "ложк", "миск", "посуд", "продукт", "ас үй", "жарма", "ыдыс", "қасық"];
 
+/** One picture per category; speech shows the kitchen when the talk happens around food and dishes, a book otherwise. */
 export function artFor(activity: Pick<PlannedActivity, "category" | "title" | "materials">): Art {
+  if (activity.category !== "speech") return SQUARE[activity.category];
   const text = ` ${activity.title} ${activity.materials.join(" ")} `.toLowerCase();
-  return BY_WORDS.find(([, words]) => words.some((w) => text.includes(w)))?.[0] ?? SQUARE[activity.category];
+  return KITCHEN_WORDS.some((w) => text.includes(w)) ? Kitchen : Book;
 }
 
 /** Activity illustration: 64×64 square, or a full-width picture for the next activity. */
