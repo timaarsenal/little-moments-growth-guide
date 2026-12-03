@@ -4,16 +4,20 @@ import type { ReactNode } from "react";
 
 import { Brand } from "./Brand";
 import { Disclaimer } from "./Disclaimer";
+import { GuestBanner } from "./GuestBanner";
 import { LangSwitch } from "./LangSwitch";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between bg-background/90 px-5 py-3 backdrop-blur">
-      <Brand />
-      <LangSwitch />
-    </header>
+    <div className="sticky top-0 z-20">
+      <GuestBanner />
+      <header className="flex items-center justify-between bg-background/90 px-5 py-3 backdrop-blur">
+        <Brand />
+        <LangSwitch />
+      </header>
+    </div>
   );
 }
 

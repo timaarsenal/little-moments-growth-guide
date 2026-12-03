@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { MailCheck } from "lucide-react";
+import { MailCheck, Sparkles } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Brand } from "@/components/balapan/Brand";
@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
+import { localTodayISO } from "@/lib/age";
+import { startGuest } from "@/lib/guest";
 
 export type AuthMode = "signin" | "signup" | "forgot";
 
@@ -43,6 +45,19 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     if (code === "user_already_exists" || /already registered/i.test(msg)) return t("auth.alreadyRegistered");
     if (code.includes("rate_limit") || /rate limit/i.test(msg)) return t("auth.tooMany");
     return t("auth.error", { message: msg });
+  }
+
+  async function tryAsGuest() {
+    setBusy(true);
+    setError(null);
+    try {
+      await startGuest(localTodayISO(), t("guest.childName"));
+      await navigate({ to: "/today" });
+    } catch (err) {
+      setError(friendly(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onSubmit(e: FormEvent) {
@@ -123,7 +138,22 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             </h1>
             <p className="mt-2 text-muted-foreground">{mode === "forgot" ? t("auth.forgotSubtitle") : t("auth.subtitle")}</p>
 
-            <form onSubmit={onSubmit} className="mt-8 space-y-5">
+            {mode !== "forgot" && (
+              <div className="mt-6">
+                <Button type="button" size="lg" variant="soft" className="w-full" disabled={busy} onClick={() => void tryAsGuest()}>
+                  <Sparkles aria-hidden />
+                  {t("guest.try")}
+                </Button>
+                <p className="mt-2 text-center text-sm text-muted-foreground">{t("guest.tryHint")}</p>
+                <div className="mt-5 flex items-center gap-3 text-sm text-muted-foreground">
+                  <span className="h-px flex-1 bg-border" />
+                  {t("guest.or")}
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={onSubmit} className="mt-5 space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-base font-bold">
                   {t("auth.email")}

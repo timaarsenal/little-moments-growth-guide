@@ -31,18 +31,37 @@ export function toChatMessage(row: {
 
 export type ChatThread = Tables<"chat_threads">;
 
+/** Draft chat id: nothing is stored until the first message is sent. */
+export const NEW_THREAD = "new";
+
+/** Threads that have at least one message, newest activity first. */
 export const threadsQuery = (userId: string) => queryOptions({
   queryKey: ["threads", userId],
-  queryFn: async () => {
-    const { data, error } = await supabase.from("chat_threads").select("*").eq("user_id", userId).order("created_at", { ascending: false });
+  queryFn: async (): Promise<ChatThread[]> => {
+    const { data, error } = await supabase
+      .from("chat_threads")
+      .select("*, chat_messages(count)")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false });
     if (error) throw error;
-    return data;
+    return data
+      .filter((th) => (th.chat_messages as unknown as { count: number }[])[0]?.count)
+      .map(({ chat_messages: _m, ...th }) => th);
   },
 });
+
+/** Removes the parent's threads that never got a message (left over from older versions). */
+export async function deleteEmptyThreads(userId: string) {
+  const { data, error } = await supabase.from("chat_threads").select("id, chat_messages(count)").eq("user_id", userId);
+  if (error) return;
+  const empty = data.filter((th) => !(th.chat_messages as unknown as { count: number }[])[0]?.count).map((th) => th.id);
+  if (empty.length) await supabase.from("chat_threads").delete().eq("user_id", userId).in("id", empty);
+}
 
 export const threadQuery = (userId: string, threadId: string) => queryOptions({
   queryKey: ["thread", userId, threadId],
   queryFn: async () => {
+    if (threadId === NEW_THREAD) return null;
     const { data, error } = await supabase.from("chat_threads").select("*").eq("user_id", userId).eq("id", threadId).maybeSingle();
     if (error) throw error;
     return data;
@@ -65,6 +84,7 @@ export const chatQuery = (userId: string, threadId: string) =>
   queryOptions({
     queryKey: ["chat", userId, threadId],
     queryFn: async (): Promise<ChatMessage[]> => {
+      if (threadId === NEW_THREAD) return [];
       const { data, error } = await supabase
         .from("chat_messages")
         .select(CHAT_COLUMNS)
