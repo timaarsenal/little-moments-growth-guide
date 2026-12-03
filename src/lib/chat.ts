@@ -35,20 +35,21 @@ export type ChatThread = Tables<"chat_threads">;
 export const NEW_THREAD = "new";
 
 /** Threads that have at least one message, newest activity first. */
-export const threadsQuery = (userId: string) => queryOptions({
-  queryKey: ["threads", userId],
-  queryFn: async (): Promise<ChatThread[]> => {
-    const { data, error } = await supabase
-      .from("chat_threads")
-      .select("*, chat_messages(count)")
-      .eq("user_id", userId)
-      .order("updated_at", { ascending: false });
-    if (error) throw error;
-    return data
-      .filter((th) => (th.chat_messages as unknown as { count: number }[])[0]?.count)
-      .map(({ chat_messages: _m, ...th }) => th);
-  },
-});
+export const threadsQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["threads", userId],
+    queryFn: async (): Promise<ChatThread[]> => {
+      const { data, error } = await supabase
+        .from("chat_threads")
+        .select("*, chat_messages(count)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data
+        .filter((th) => (th.chat_messages as unknown as { count: number }[])[0]?.count)
+        .map(({ chat_messages: _m, ...th }) => th);
+    },
+  });
 
 /** Removes the parent's threads that never got a message (left over from older versions). */
 export async function deleteEmptyThreads(userId: string) {
@@ -58,18 +59,28 @@ export async function deleteEmptyThreads(userId: string) {
   if (empty.length) await supabase.from("chat_threads").delete().eq("user_id", userId).in("id", empty);
 }
 
-export const threadQuery = (userId: string, threadId: string) => queryOptions({
-  queryKey: ["thread", userId, threadId],
-  queryFn: async () => {
-    if (threadId === NEW_THREAD) return null;
-    const { data, error } = await supabase.from("chat_threads").select("*").eq("user_id", userId).eq("id", threadId).maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-});
+export const threadQuery = (userId: string, threadId: string) =>
+  queryOptions({
+    queryKey: ["thread", userId, threadId],
+    queryFn: async () => {
+      if (threadId === NEW_THREAD) return null;
+      const { data, error } = await supabase
+        .from("chat_threads")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("id", threadId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
 
 export async function createChatThread(userId: string, title: string, activityKey: string | null = null) {
-  const { data, error } = await supabase.from("chat_threads").insert({ user_id: userId, title: title.slice(0, 160), activity_key: activityKey }).select("*").single();
+  const { data, error } = await supabase
+    .from("chat_threads")
+    .insert({ user_id: userId, title: title.slice(0, 160), activity_key: activityKey })
+    .select("*")
+    .single();
   if (error) throw error;
   return data;
 }
