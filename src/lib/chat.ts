@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { activeThreads } from "./chat-order";
 
 export interface ChatMessage {
   id: string;
@@ -41,22 +42,25 @@ export const threadsQuery = (userId: string) =>
     queryFn: async (): Promise<ChatThread[]> => {
       const { data, error } = await supabase
         .from("chat_threads")
-        .select("*, chat_messages(count)")
+        .select("*, chat_messages(created_at)")
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data
-        .filter((th) => (th.chat_messages as unknown as { count: number }[])[0]?.count)
-        .map(({ chat_messages: _m, ...th }) => th);
+      return activeThreads(data ?? []);
     },
   });
 
 /** Removes the parent's threads that never got a message (left over from older versions). */
 export async function deleteEmptyThreads(userId: string) {
-  const { data, error } = await supabase.from("chat_threads").select("id, chat_messages(count)").eq("user_id", userId);
+  // Never collect newly created threads while their first message is in flight.
+  const cutoff = new Date(Date.now() - 5 * 60_000).toISOString();
+  const { data, error } = await supabase.from("chat_threads").select("id, chat_messages(count)").eq("user_id", userId).lt("created_at", cutoff);
   if (error) return;
   const empty = data.filter((th) => !(th.chat_messages as unknown as { count: number }[])[0]?.count).map((th) => th.id);
-  if (empty.length) await supabase.from("chat_threads").delete().eq("user_id", userId).in("id", empty);
+  if (empty.length) {
+    const { error: deleteError } = await supabase.from("chat_threads").delete().eq("user_id", userId).in("id", empty);
+    if (deleteError) throw deleteError;
+  }
 }
 
 export const threadQuery = (userId: string, threadId: string) =>

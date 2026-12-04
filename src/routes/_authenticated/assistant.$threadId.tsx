@@ -1,6 +1,6 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -8,21 +8,25 @@ import { Conversation, ConversationContent, ConversationScrollButton } from "@/c
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
+import { ChatHistory } from "@/components/balapan/ChatHistory";
 import { AppShell } from "@/components/balapan/AppShell";
 import { Chick } from "@/components/illustrations";
 import { HelpDialog } from "@/components/balapan/HelpDialog";
 import { Button } from "@/components/ui/button";
+import { firstQuestionTitle } from "@/lib/chat-order";
+import { QUICK_LIBRARY, quickToPlanned } from "@/lib/library";
 import { threadTitle } from "@/lib/chat-title";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { localTodayISO } from "@/lib/age";
-import { chatQuery, threadQuery, type ChatMessage, type ChatStreamEvent } from "@/lib/chat";
+import { chatQuery, createChatThread, NEW_THREAD, threadsQuery, threadQuery, type ChatMessage, type ChatStreamEvent } from "@/lib/chat";
 import { logsQuery } from "@/lib/logs";
 import { profileQuery } from "@/lib/profile";
 import { localize } from "@/lib/types";
 import { useTodayPlan } from "@/lib/use-today-plan";
 
 export const Route = createFileRoute("/_authenticated/assistant/$threadId")({
+  validateSearch: (search: Record<string, unknown>): { activity?: string } => typeof search["activity"] === "string" ? { activity: search["activity"] } : {},
   head: () => ({
     meta: [
       { title: "Переписка — Balapan" },
@@ -37,6 +41,7 @@ export const Route = createFileRoute("/_authenticated/assistant/$threadId")({
     context.queryClient.ensureQueryData(threadQuery(context.user.id, params.threadId)),
     context.queryClient.ensureQueryData(chatQuery(context.user.id, params.threadId)),
     context.queryClient.ensureQueryData(profileQuery),
+    context.queryClient.ensureQueryData(threadsQuery(context.user.id)),
   ]),
   component: ThreadPage,
 });
@@ -52,6 +57,10 @@ function Chat({ threadId }: { threadId: string }) {
   const { t, lang } = useI18n();
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { activity: activityKey } = Route.useSearch();
+  const effectiveId = useRef(threadId);
+  const sending = useRef(false);
   const today = localTodayISO();
   const { data: thread } = useSuspenseQuery(threadQuery(user.id, threadId));
   const chatKey = chatQuery(user.id, threadId);
@@ -66,13 +75,15 @@ function Chat({ threadId }: { threadId: string }) {
   const taRef = useRef<HTMLTextAreaElement>(null);
 
   const activity = useMemo(() => {
-    const item = thread?.activity_key ? plan.data?.items.find((i) => i.key === thread.activity_key) : undefined;
-    return item ? localize(item, lang) : null;
-  }, [thread, plan.data, lang]);
+    const key = thread?.activity_key ?? activityKey;
+    const item = key ? plan.data?.items.find((i) => i.key === key) : undefined;
+    const quick = QUICK_LIBRARY.find((entry) => `quick:${entry.id}` === key);
+    return item ? localize(item, lang) : quick ? quickToPlanned(quick, lang) : null;
+  }, [thread, activityKey, plan.data, lang]);
 
   useEffect(() => { if (status === "ready") taRef.current?.focus(); }, [status]);
 
-  if (!thread) {
+  if (!thread && threadId !== NEW_THREAD) {
     return (
       <AppShell>
         <p className="mt-10 text-center font-semibold text-muted-foreground">{t("assistant.unavailable")}</p>
@@ -85,19 +96,25 @@ function Chat({ threadId }: { threadId: string }) {
 
   async function send(raw: string) {
     const text = raw.trim();
-    if (!text || busy) return;
+    if (!text || busy || sending.current) return;
+    sending.current = true;
     setDraft("");
     setStatus("submitted");
     const optimistic: ChatMessage = { id: `pending-${Date.now()}`, role: "user", content: text, activity_title: useActivity && activity ? activity.title : null, show_help: false, created_at: new Date().toISOString() };
     queryClient.setQueryData(chatKey.queryKey, (old: ChatMessage[] | undefined) => [...(old ?? []), optimistic]);
     let finished = false;
     try {
+      if (effectiveId.current === NEW_THREAD) {
+        const created = await createChatThread(user.id, firstQuestionTitle(text), useActivity && activity ? activity.key : null);
+        effectiveId.current = created.id;
+        queryClient.setQueryData(threadQuery(user.id, created.id).queryKey, created);
+      }
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${session?.access_token ?? ""}` },
         body: JSON.stringify({
-          threadId, text, lang, today,
+          threadId: effectiveId.current, text, lang, today,
           activity: useActivity && activity ? { key: activity.key, title: activity.title, category: activity.category, duration_min: activity.duration_min, why: activity.why, steps: activity.steps.slice(0, 10), materials: activity.materials.slice(0, 10) } : null,
         }),
       });
@@ -135,7 +152,15 @@ function Chat({ threadId }: { threadId: string }) {
       void queryClient.invalidateQueries({ queryKey: chatKey.queryKey });
       setTimeout(() => setStatus("ready"), 1500);
     } finally {
+      sending.current = false;
       setPendingText(null);
+      await queryClient.invalidateQueries({ queryKey: threadsQuery(user.id).queryKey });
+      if (threadId === NEW_THREAD && effectiveId.current !== NEW_THREAD) {
+        const saved = queryClient.getQueryData<ChatMessage[]>(chatKey.queryKey) ?? [];
+        queryClient.setQueryData(chatQuery(user.id, effectiveId.current).queryKey, saved.filter((message) => !message.id.startsWith("pending-")));
+        queryClient.setQueryData(chatKey.queryKey, []);
+        void navigate({ to: "/assistant/$threadId", params: { threadId: effectiveId.current }, search: {}, replace: true });
+      }
     }
   }
 
@@ -145,12 +170,13 @@ function Chat({ threadId }: { threadId: string }) {
 
   return (
     <AppShell fill>
-      <div className="flex items-center gap-2">
-        <Button asChild size="icon" variant="ghost"><Link to="/assistant" aria-label={t("assistant.back")}><ArrowLeft aria-hidden /></Link></Button>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{activity ? activity.title : threadTitle(thread.title, t)}</h1>
+      <div className="flex shrink-0 items-center gap-2">
+        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{activity ? activity.title : thread ? threadTitle(thread.title, t) : t("assistant.title")}</h1>
+        <Button asChild size="icon" variant="ghost" disabled={busy} title={t("assistant.newChatShort")}><Link to="/assistant/$threadId" params={{ threadId: NEW_THREAD }} search={{}} aria-label={t("assistant.newChatShort")} onClick={(event) => { if (busy) event.preventDefault(); else { setDraft(""); setUseActivity(false); } }}><Plus aria-hidden /></Link></Button>
+        <ChatHistory userId={user.id} disabled={busy} />
       </div>
 
-      <Conversation className="min-h-0">
+      <Conversation className="min-h-0 flex-1">
         <ConversationContent className="gap-4 px-0 pb-6">
           {messages.length === 0 && !busy && (
             <div className="mt-4 rounded-3xl bg-card p-5 text-center shadow-soft">
@@ -198,13 +224,13 @@ function Chat({ threadId }: { threadId: string }) {
           <button type="button" className="shrink-0 text-xs underline" onClick={() => setUseActivity(false)}>{t("assistant.clearContext")}</button>
         </div>
       )}
-      <PromptInput onSubmit={(msg) => void send(msg.text)} className="rounded-3xl bg-card">
-        <PromptInputTextarea ref={taRef} value={draft} onChange={(e) => setDraft(e.currentTarget.value)} placeholder={t("assistant.placeholder")} maxLength={2000} className="text-base" />
+      <PromptInput onSubmit={(msg) => void send(msg.text)} className="shrink-0 rounded-3xl bg-card">
+        <PromptInputTextarea ref={taRef} value={draft} onChange={(e) => setDraft(e.currentTarget.value)} aria-label={t("assistant.placeholder")} placeholder={t("assistant.placeholder")} maxLength={2000} className="max-h-28 min-h-11 text-base" />
         <PromptInputFooter className="justify-end">
           <PromptInputSubmit status={status} disabled={!draft.trim() || busy} aria-label={t("assistant.send")} />
         </PromptInputFooter>
       </PromptInput>
-      <p className="mt-1 text-center text-xs text-muted-foreground">{t("assistant.disclaimer")}</p>
+
     </AppShell>
   );
 }

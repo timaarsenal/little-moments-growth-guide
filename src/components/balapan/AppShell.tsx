@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export function AppHeader() {
   return (
-    <div className="sticky top-0 z-20">
+    <div className="sticky top-0 z-20 shrink-0">
       <GuestBanner />
       <header className="flex items-center justify-between bg-background/90 px-5 py-3 backdrop-blur">
         <Brand />
@@ -63,8 +63,8 @@ export function AppShell({ children, nav = true, fill = false }: { children: Rea
     >
       <AppHeader />
       <main className={cn("flex flex-1 flex-col px-5 pt-2", fill && "min-h-0", nav ? "pb-safe-nav" : "pb-6")}>
-        <div className={cn("flex-1", fill && "flex min-h-0 flex-col")}>{children}</div>
-        <Disclaimer className={fill ? "mt-2" : "mt-10"} />
+        <div className={cn("flex-1", fill && "flex min-h-0 flex-col overflow-hidden")}>{children}</div>
+        <Disclaimer className={fill ? "mt-2 shrink-0" : "mt-10"} />
       </main>
       {nav && <BottomNav />}
     </div>

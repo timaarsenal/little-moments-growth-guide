@@ -7,7 +7,11 @@
 - [x] AI activity generation (library stays as fallback)
 - [x] Done/Skip + reaction logging
 - [x] Progress screen: weekly chart + milestones (CDC source)
-- [ ] Profile screen (basic view/edit/sign-out done; polish later)
+- [ ] Reorganize Profile: child/day, family, collapsed interests, settings, account
+- [ ] Finish assistant UX: latest chat, history icon, deferred creation, first-question title, empty-chat cleanup
+- [ ] Keep chat composer visible and verify sending and reopening messages
+- [ ] Verify guest save dialog, account conversion and retained progress
+- [ ] Verify changes and publish only after checks pass
 - [x] RU/KZ translations (ru.json, kz.json) + switcher
 - [x] Disclaimer footer + bottom nav
 - [x] 10. Pediatrician signals: isRedFlag + discuss-after age in milestones, calm message + "Online consultation (soon)"

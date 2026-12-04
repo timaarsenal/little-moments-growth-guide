@@ -48,7 +48,8 @@ export function demoLogs(userId: string, today: string): TablesInsert<"activity_
 export async function startGuest(today: string, name: string) {
   const { data, error } = await supabase.auth.signInAnonymously();
   if (error) throw error;
-  const userId = data.user!.id;
+  if (!data.user) throw new Error("Guest session unavailable");
+  const userId = data.user.id;
   const { error: pErr } = await supabase.from("child_profiles").upsert(demoProfile(userId, today, name), { onConflict: "user_id" });
   if (pErr) throw pErr;
   const { error: lErr } = await supabase.from("activity_logs").insert(demoLogs(userId, today));
