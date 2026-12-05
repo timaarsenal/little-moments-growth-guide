@@ -27,7 +27,7 @@ import { streakDays, weekTotals } from "@/lib/minutes";
 import { INFANT_MAX_MONTHS, suggestForWakeWindow, type InfantActivity } from "@/lib/infant";
 import { isAnchor, ritualChecksQuery, ritualTitle, ritualsQuery, type Ritual } from "@/lib/rituals";
 import { statsQuery } from "@/lib/stats";
-import { DEFAULT_CITY, applyWeather, fetchWeather, formatTemp, isCity, weatherReason } from "@/lib/weather";
+import { DEFAULT_CITY, applyWeather, effectiveTemp, fetchWeather, formatTemp, isCity, weatherReason } from "@/lib/weather";
 import { MOODS, moodQuery, type Mood } from "@/lib/mood";
 import { isWeekendDate, planSlots } from "@/lib/schedule";
 import { localize, type DayPlan, type LogLite, type PlannedActivity, type Reaction } from "@/lib/types";
@@ -101,7 +101,7 @@ function Today() {
   const weatherQ = useQuery({ queryKey: ["weather", city], queryFn: () => fetchWeather(city), staleTime: 30 * 60_000, retry: 1 });
   const reason = weatherQ.data ? weatherReason(weatherQ.data) : null;
   const weatherNote = weatherQ.data && reason
-    ? t(`weather.${reason}`, { temp: formatTemp(reason === "hot" ? weatherQ.data.max : weatherQ.data.min) })
+    ? t(`weather.${reason}`, { temp: formatTemp(effectiveTemp(weatherQ.data, reason)) })
     : undefined;
   const plan = useMemo(() => {
     const items = applyWeather(ensureKazakh(planQuery.data?.items ?? [], Boolean(profile?.bilingual), `${user.id}:${today}`), reason);
@@ -238,7 +238,7 @@ function Today() {
             <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-extrabold" aria-label={t("weather.label")}>
               <CloudSun className="size-4 text-primary" aria-hidden />
               {weatherQ.data ? (
-                <span>{formatTemp(weatherQ.data.now)}</span>
+                <span>{formatTemp(effectiveTemp(weatherQ.data, reason))}</span>
               ) : weatherQ.isError ? (
                 <span className="text-muted-foreground">—</span>
               ) : (

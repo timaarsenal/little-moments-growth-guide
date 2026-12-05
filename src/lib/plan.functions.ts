@@ -7,7 +7,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { ageInMonths, shiftISO } from "./age";
 import { AI_INSTRUCTIONS, AI_PLAN_SCHEMA, buildAiInput, mergeWithLibrary, parseAiPlan, readStoredPlan, type PlanPrefs } from "./ai-plan";
 import { ensureKazakh } from "./kazakh-fallback";
-import { DEFAULT_CITY, fetchWeather, formatTemp, isCity, weatherReason } from "./weather";
+import { DEFAULT_CITY, effectiveTemp, fetchWeather, formatTemp, isCity, weatherReason } from "./weather";
 import { isWeekendDate, planSlots, type Slot } from "./schedule";
 import type { DayPlan, LogLite } from "./types";
 
@@ -96,7 +96,7 @@ export const getTodayPlan = createServerFn({ method: "POST" })
     try {
       const w = await fetchWeather(isCity(profile.city) ? profile.city : DEFAULT_CITY);
       const reason = weatherReason(w);
-      if (reason) weather = `stay home: ${reason}, ${formatTemp(reason === "hot" ? w.max : w.min)}`;
+      if (reason) weather = `stay home: ${reason}, ${formatTemp(effectiveTemp(w, reason))}`;
     } catch (err) {
       console.error("[plan] weather unavailable", err);
     }

@@ -52,6 +52,17 @@ export function formatTemp(n: number): string {
   return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r)} °C`;
 }
 
+/**
+ * The one temperature the screen shows. On a cold day it is the coldest of
+ * "right now" and the day's low, on a hot day the hottest of the two, so the
+ * badge and the note under it can never disagree.
+ */
+export function effectiveTemp(w: DayWeather, reason: WeatherReason | null): number {
+  if (reason === "cold") return Math.min(w.now, w.min);
+  if (reason === "hot") return Math.max(w.now, w.max);
+  return w.now;
+}
+
 const HOME_GAME = LIBRARY.find((a) => a.id === "gm-02");
 
 /** In bad weather every outdoor activity becomes an active game at home (same slot, key and time). */

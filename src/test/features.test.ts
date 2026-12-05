@@ -9,7 +9,7 @@ import { MILESTONES, shouldDiscuss } from "@/lib/milestones";
 import { dayMinutes, streakDays, weekTotals } from "@/lib/minutes";
 import type { Slot } from "@/lib/schedule";
 import type { PlanItem } from "@/lib/types";
-import { applyWeather, formatTemp, weatherReason } from "@/lib/weather";
+import { applyWeather, effectiveTemp, formatTemp, weatherReason } from "@/lib/weather";
 
 const w = (min: number, max: number, code = 0) => ({ now: min, min, max, code });
 
@@ -36,6 +36,17 @@ describe("weather moves outdoor play home", () => {
     expect(out[1]?.ru.title).toBe("Прогулка");
     expect(applyWeather(items, null)[0]?.ru.title).toBe("Прогулка");
     expect(formatTemp(-25)).toBe("−25 °C");
+  });
+  it("badge and note always quote the same temperature", () => {
+    const astana = { now: -24, min: -25.6, max: -19.6, code: 2 };
+    expect(weatherReason(astana)).toBe("cold");
+    expect(formatTemp(effectiveTemp(astana, "cold"))).toBe("−26 °C");
+    const coldLater = { now: -12, min: -18, max: -8, code: 0 };
+    expect(formatTemp(effectiveTemp(coldLater, weatherReason(coldLater)))).toBe("−18 °C");
+    const mild = { now: -5, min: -9, max: 2, code: 0 };
+    expect(formatTemp(effectiveTemp(mild, weatherReason(mild)))).toBe("−5 °C");
+    const hot = { now: 30, min: 20, max: 35, code: 0 };
+    expect(formatTemp(effectiveTemp(hot, weatherReason(hot)))).toBe("+35 °C");
   });
 });
 
