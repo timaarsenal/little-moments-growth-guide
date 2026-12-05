@@ -1,0 +1,1 @@
+ALTER TABLE public.child_profiles ALTER COLUMN bilingual SET DEFAULT true;

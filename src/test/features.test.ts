@@ -7,6 +7,7 @@ import { parseAiPlan } from "@/lib/ai-plan";
 import { kazakhWordsLearned } from "@/lib/kazakh-words";
 import { MILESTONES, shouldDiscuss } from "@/lib/milestones";
 import { dayMinutes, streakDays, weekTotals } from "@/lib/minutes";
+import { demoProfile } from "@/lib/guest";
 import type { Slot } from "@/lib/schedule";
 import type { PlanItem } from "@/lib/types";
 import { applyWeather, effectiveTemp, formatTemp, weatherReason } from "@/lib/weather";
@@ -133,5 +134,13 @@ describe("extra interests by age", () => {
     expect(extraInterestsFor(18)).toContain("pushcars");
     expect(extraInterestsFor(26)).toContain("drawing");
     expect(extraInterestsFor(26)).not.toContain("rattles");
+  });
+});
+
+describe("new profiles start bilingual", () => {
+  it("the demo child grows up in two languages", () => {
+    const p = demoProfile("00000000-0000-0000-0000-000000000000", "2026-12-05", "Эли");
+    expect(p.bilingual).toBe(true);
+    expect(p.child_name).toBe("Эли");
   });
 });

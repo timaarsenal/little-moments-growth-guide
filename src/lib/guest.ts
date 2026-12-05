@@ -22,7 +22,7 @@ export function demoProfile(userId: string, today: string, name: string): Tables
     interests: "",
     interest_tags: ["music", "dancing", "books"],
     wake_time: "07:00",
-    naps: [{ start: "13:00", end: "15:00" }] as unknown as Json,
+    naps: [{ start: "13:00", end: "15:00" }] as unknown as NonNullable<Json>,
     nap_start: "13:00",
     nap_end: "15:00",
     // Parents' free time 18:00–20:00: the evening window ends 15 min before bedtime.
@@ -30,6 +30,8 @@ export function demoProfile(userId: string, today: string, name: string): Tables
     morning_minutes: 15,
     evening_minutes: 120,
     weekend_minutes: 60,
+    // The demo child grows up in two languages, like every new profile.
+    bilingual: true,
   };
 }
 

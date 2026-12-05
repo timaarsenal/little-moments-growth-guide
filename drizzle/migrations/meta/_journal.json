@@ -43,6 +43,13 @@
       "when": 1795593880281,
       "tag": "0005_child_naps_list",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796446121008,
+      "tag": "0006_bilingual_default_true",
+      "breakpoints": true
     }
   ]
 }

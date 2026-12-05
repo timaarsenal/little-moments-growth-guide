@@ -27,6 +27,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_key: string
           category: string
@@ -65,6 +66,7 @@ export type Database = {
           thread_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_key?: string | null
           activity_title?: string | null
@@ -105,6 +107,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_key?: string | null
           created_at?: string
@@ -136,13 +139,14 @@ export type Database = {
           morning_minutes: number
           nap_end: string
           nap_start: string
-          naps: Json
+          naps: NonNullable<Json>
           photo_consent_at: string | null
           updated_at: string
           user_id: string
           wake_time: string
           weekend_minutes: number
         }
+        ComputedFields: never
         Insert: {
           bed_time?: string
           bilingual?: boolean
@@ -157,7 +161,7 @@ export type Database = {
           morning_minutes?: number
           nap_end?: string
           nap_start?: string
-          naps?: Json
+          naps?: NonNullable<Json>
           photo_consent_at?: string | null
           updated_at?: string
           user_id: string
@@ -178,7 +182,7 @@ export type Database = {
           morning_minutes?: number
           nap_end?: string
           nap_start?: string
-          naps?: Json
+          naps?: NonNullable<Json>
           photo_consent_at?: string | null
           updated_at?: string
           user_id?: string
@@ -189,7 +193,7 @@ export type Database = {
       }
       daily_plans: {
         Row: {
-          activities: Json
+          activities: NonNullable<Json>
           created_at: string
           id: string
           language: string
@@ -197,8 +201,9 @@ export type Database = {
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          activities?: Json
+          activities?: NonNullable<Json>
           created_at?: string
           id?: string
           language?: string
@@ -207,7 +212,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          activities?: Json
+          activities?: NonNullable<Json>
           created_at?: string
           id?: string
           language?: string
@@ -225,6 +230,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -251,6 +257,7 @@ export type Database = {
           plan_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_key: string
           activity_title: string
@@ -279,6 +286,7 @@ export type Database = {
           mood_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -304,6 +312,7 @@ export type Database = {
           ritual_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           check_date: string
           created_at?: string
@@ -340,6 +349,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           anchor: string
           created_at?: string

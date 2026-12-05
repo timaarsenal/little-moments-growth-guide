@@ -119,7 +119,7 @@ export const getTodayPlan = createServerFn({ method: "POST" })
         plan_date: today,
         language: PLAN_LANGUAGE,
         source: plan.source,
-        activities: plan.items as unknown as Json,
+        activities: plan.items as unknown as NonNullable<Json>,
       },
       { onConflict: "user_id,plan_date,language", ignoreDuplicates: true },
     );

@@ -112,13 +112,15 @@ function Onboarding() {
           interest_tags: INTEREST_TAGS.filter((tag) => tags.includes(tag)),
           birth_date: birth,
           wake_time: wake,
-          naps: parseNaps(naps) as unknown as Json,
+          naps: parseNaps(naps) as unknown as NonNullable<Json>,
           // Legacy columns mirror the first nap.
           ...(parseNaps(naps)[0] ? { nap_start: parseNaps(naps)[0]!.start, nap_end: parseNaps(naps)[0]!.end } : {}),
           bed_time: bed,
           morning_minutes: morning,
           evening_minutes: evening,
           weekend_minutes: weekend,
+          // A new profile starts bilingual; the parent can switch it off in the profile.
+          bilingual: true,
         },
         { onConflict: "user_id" },
       );
